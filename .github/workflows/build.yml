@@ -1,0 +1,28 @@
+name: Build BedrockHotDrop EXE
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 8
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Publish single-file EXE
+        run: dotnet publish BedrockHotDrop.csproj -c Release -r win-x64 --self-contained true -o ./publish
+
+      - name: Upload BedrockHotDrop.exe artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: BedrockHotDrop-win-x64
+          path: ./publish/BedrockHotDrop.exe
