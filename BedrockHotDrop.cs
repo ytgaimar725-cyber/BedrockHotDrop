@@ -26,19 +26,20 @@ namespace BedrockHotDrop
 
     public class HotDropForm : Form
     {
-        // Arcade Purple & Glossy Palette (inspired by reference UI)
-        private static readonly Color VoidBg = Color.FromArgb(14, 10, 22);
-        private static readonly Color PanelOuterPurple = Color.FromArgb(148, 92, 235);
-        private static readonly Color PanelInnerPurple = Color.FromArgb(66, 36, 118);
-        private static readonly Color PanelDarkWell = Color.FromArgb(38, 19, 72);
-        private static readonly Color PanelHighlight = Color.FromArgb(196, 152, 255);
-        private static readonly Color TextCream = Color.FromArgb(248, 244, 255);
-        private static readonly Color TextMutedPurple = Color.FromArgb(198, 174, 238);
-        private static readonly Color InkDark = Color.FromArgb(28, 16, 48);
+        // Minimalist Dark Palette
+        private static readonly Color CanvasBg = Color.FromArgb(14, 15, 19);
+        private static readonly Color SurfaceBg = Color.FromArgb(21, 23, 29);
+        private static readonly Color ElevatedBg = Color.FromArgb(28, 31, 39);
+        private static readonly Color HairlineBorder = Color.FromArgb(44, 48, 60);
+        private static readonly Color AccentCyan = Color.FromArgb(56, 189, 248);
+        private static readonly Color AccentCyanHover = Color.FromArgb(86, 204, 255);
+        private static readonly Color TextPrimary = Color.FromArgb(241, 245, 249);
+        private static readonly Color TextSecondary = Color.FromArgb(148, 163, 184);
+        private static readonly Color TextMuted = Color.FromArgb(100, 116, 139);
+        private static readonly Color ActiveGreen = Color.FromArgb(52, 211, 153);
+        private static readonly Color InkOnAccent = Color.FromArgb(10, 14, 20);
 
-        private readonly Panel mainCard;
         private readonly Panel dropZone;
-        private readonly Label dropHint;
         private readonly Label pathLabel;
         private readonly ComboBox worldSelector;
         private readonly CheckedListBox packList;
@@ -47,89 +48,64 @@ namespace BedrockHotDrop
         private readonly Button selectAllBtn;
         private readonly Button clearAllBtn;
         private readonly ListBox logBox;
-        private readonly PillToggleButton topMostToggle;
+        private readonly CheckBox topMostCheck;
 
         private string? comMojangPath;
         private List<WorldEntry> worlds = new();
         private List<PackInfo> installedPacks = new();
         private bool isDragHovering;
-        private Point dragOffset;
 
         public HotDropForm()
         {
             Text = "Bedrock Hot-Drop";
-            Size = new Size(512, 676);
-            FormBorderStyle = FormBorderStyle.None;
+            ClientSize = new Size(500, 628);
+            FormBorderStyle = FormBorderStyle.FixedSingle;
+            MaximizeBox = false;
             StartPosition = FormStartPosition.CenterScreen;
-            BackColor = VoidBg;
-            ForeColor = TextCream;
+            BackColor = CanvasBg;
+            ForeColor = TextPrimary;
             TopMost = true;
             DoubleBuffered = true;
 
             comMojangPath = DetectComMojangPath();
 
-            // Main Purple Arcade Card
-            mainCard = new Panel
-            {
-                Location = new Point(10, 10),
-                Size = new Size(492, 656),
-                BackColor = PanelInnerPurple
-            };
-            mainCard.Paint += MainCard_Paint;
-            mainCard.MouseDown += DragWindow_MouseDown;
-            mainCard.MouseMove += DragWindow_MouseMove;
-
-            // Header Bar
-            var headerPanel = new Panel
-            {
-                Location = new Point(16, 14),
-                Size = new Size(460, 42),
-                BackColor = Color.Transparent
-            };
-            headerPanel.MouseDown += DragWindow_MouseDown;
-            headerPanel.MouseMove += DragWindow_MouseMove;
-
+            // Header
             var titleLabel = new Label
             {
-                Text = "BEDROCK HOT-DROP",
-                Font = new Font("Segoe UI Black", 13.5F, FontStyle.Bold),
-                ForeColor = TextCream,
-                BackColor = Color.Transparent,
-                Location = new Point(4, 6),
+                Text = "Bedrock Hot-Drop",
+                Font = new Font("Segoe UI Semibold", 13.5F, FontStyle.Bold),
+                ForeColor = TextPrimary,
+                Location = new Point(24, 18),
                 AutoSize = true
             };
-            titleLabel.MouseDown += DragWindow_MouseDown;
-            titleLabel.MouseMove += DragWindow_MouseMove;
 
-            topMostToggle = new PillToggleButton
+            var subtitleLabel = new Label
             {
-                Text = "PIN",
+                Text = "Addon Importer & World Pack Manager",
+                Font = new Font("Segoe UI", 8.5F),
+                ForeColor = TextSecondary,
+                Location = new Point(24, 42),
+                AutoSize = true
+            };
+
+            topMostCheck = new CheckBox
+            {
+                Text = "Always on top",
                 Checked = true,
-                Location = new Point(316, 6),
-                Size = new Size(64, 30)
+                ForeColor = TextSecondary,
+                Font = new Font("Segoe UI", 8.5F),
+                Location = new Point(372, 24),
+                AutoSize = true,
+                Cursor = Cursors.Hand
             };
-            topMostToggle.CheckedChanged += (_, _) =>
-            {
-                TopMost = topMostToggle.Checked;
-                Log(TopMost ? "Window pinned Always on Top." : "Window unpinned.");
-            };
+            topMostCheck.CheckedChanged += (_, _) => TopMost = topMostCheck.Checked;
 
-            var minBtn = CreateCircleActionButton("—", Color.FromArgb(165, 118, 245), InkDark);
-            minBtn.Location = new Point(388, 5);
-            minBtn.Click += (_, _) => WindowState = FormWindowState.Minimized;
-
-            var closeBtn = CreateCircleActionButton("✕", Color.FromArgb(235, 88, 128), Color.White);
-            closeBtn.Location = new Point(424, 5);
-            closeBtn.Click += (_, _) => Close();
-
-            headerPanel.Controls.AddRange(new Control[] { titleLabel, topMostToggle, minBtn, closeBtn });
-
-            // Drag & Drop Zone
+            // Drop Zone
             dropZone = new Panel
             {
-                Location = new Point(22, 64),
-                Size = new Size(448, 116),
-                BackColor = Color.Transparent,
+                Location = new Point(24, 72),
+                Size = new Size(452, 108),
+                BackColor = SurfaceBg,
                 AllowDrop = true,
                 Cursor = Cursors.Hand
             };
@@ -143,11 +119,11 @@ namespace BedrockHotDrop
             dropZone.DragDrop += DropZone_DragDrop;
             dropZone.Click += (_, _) => BrowseAndImport();
 
-            dropHint = new Label
+            var dropHint = new Label
             {
-                Text = "DROP .MCADDON / .MCPACK / .ZIP HERE\nOR CLICK TO BROWSE  •  NO MINECRAFT RESTART NEEDED",
-                Font = new Font("Segoe UI", 9.5F, FontStyle.Bold),
-                ForeColor = TextCream,
+                Text = "Drop .mcaddon, .mcpack, or .zip files here\nor click to browse",
+                Font = new Font("Segoe UI", 9.5F),
+                ForeColor = TextPrimary,
                 BackColor = Color.Transparent,
                 TextAlign = ContentAlignment.MiddleCenter,
                 Dock = DockStyle.Fill,
@@ -164,155 +140,130 @@ namespace BedrockHotDrop
             dropHint.Click += (_, _) => BrowseAndImport();
             dropZone.Controls.Add(dropHint);
 
-            // com.mojang status strip
+            // Target Path Status
             pathLabel = new Label
             {
                 Text = comMojangPath != null
-                    ? $"TARGET: {comMojangPath}"
-                    : "TARGET NOT FOUND — Launch Minecraft Bedrock once to initialize com.mojang.",
-                Font = new Font("Segoe UI", 7.8F, FontStyle.Bold),
-                ForeColor = comMojangPath != null ? TextMutedPurple : Color.FromArgb(255, 130, 150),
-                BackColor = Color.Transparent,
-                Location = new Point(24, 185),
-                Size = new Size(444, 24)
+                    ? comMojangPath
+                    : "com.mojang not found — launch Minecraft Bedrock once first.",
+                Font = new Font("Segoe UI", 7.8F),
+                ForeColor = comMojangPath != null ? TextMuted : Color.FromArgb(248, 113, 113),
+                Location = new Point(24, 186),
+                Size = new Size(452, 20),
+                TextAlign = ContentAlignment.MiddleLeft
             };
 
-            // World Toggler Section Header
+            // World Packs Section Header & Quick Actions
             var worldHeader = new Label
             {
-                Text = "QUICK ENABLE / DISABLE PACKS PER WORLD",
-                Font = new Font("Segoe UI Black", 9.2F, FontStyle.Bold),
-                ForeColor = TextCream,
-                BackColor = Color.Transparent,
-                Location = new Point(24, 214),
+                Text = "WORLD PACKS",
+                Font = new Font("Segoe UI Semibold", 8.5F, FontStyle.Bold),
+                ForeColor = TextSecondary,
+                Location = new Point(24, 218),
                 AutoSize = true
             };
 
-            selectAllBtn = CreateGlossyPillButton("ALL", Color.FromArgb(215, 198, 250), Color.FromArgb(162, 135, 226), InkDark, 8.2F);
-            selectAllBtn.Location = new Point(342, 211);
-            selectAllBtn.Size = new Size(58, 24);
+            selectAllBtn = CreateSubtleButton("All", 358, 214, 52, 22);
             selectAllBtn.Click += (_, _) => SetAllPacksChecked(true);
 
-            clearAllBtn = CreateGlossyPillButton("NONE", Color.FromArgb(215, 198, 250), Color.FromArgb(162, 135, 226), InkDark, 8.2F);
-            clearAllBtn.Location = new Point(406, 211);
-            clearAllBtn.Size = new Size(64, 24);
+            clearAllBtn = CreateSubtleButton("None", 416, 214, 60, 22);
             clearAllBtn.Click += (_, _) => SetAllPacksChecked(false);
 
-            // World Selector + Refresh
+            // World Selector & Refresh
             worldSelector = new ComboBox
             {
-                Location = new Point(22, 242),
-                Size = new Size(352, 28),
+                Location = new Point(24, 244),
+                Size = new Size(360, 28),
                 DropDownStyle = ComboBoxStyle.DropDownList,
-                BackColor = PanelDarkWell,
-                ForeColor = TextCream,
+                BackColor = SurfaceBg,
+                ForeColor = TextPrimary,
                 FlatStyle = FlatStyle.Flat,
-                Font = new Font("Segoe UI", 9.2F, FontStyle.Bold)
+                Font = new Font("Segoe UI", 9F)
             };
             worldSelector.SelectedIndexChanged += (_, _) => RefreshCheckedStatesForSelectedWorld();
 
-            refreshBtn = CreateGlossyPillButton("REFRESH", Color.FromArgb(236, 224, 255), Color.FromArgb(178, 150, 238), InkDark, 8.5F);
-            refreshBtn.Location = new Point(382, 241);
-            refreshBtn.Size = new Size(88, 29);
+            refreshBtn = CreateSubtleButton("Refresh", 392, 244, 84, 28);
             refreshBtn.Click += (_, _) => LoadWorldsAndPacks();
 
-            // Custom-drawn Pack List
+            // Pack List
             packList = new CheckedListBox
             {
-                Location = new Point(22, 278),
-                Size = new Size(448, 156),
-                BackColor = PanelDarkWell,
-                ForeColor = TextCream,
-                BorderStyle = BorderStyle.None,
+                Location = new Point(24, 280),
+                Size = new Size(452, 152),
+                BackColor = SurfaceBg,
+                ForeColor = TextPrimary,
+                BorderStyle = BorderStyle.FixedSingle,
                 CheckOnClick = true,
                 DrawMode = DrawMode.OwnerDrawFixed,
                 ItemHeight = 28,
-                Font = new Font("Segoe UI", 9F, FontStyle.Bold)
+                Font = new Font("Segoe UI", 9F)
             };
             packList.DrawItem += PackList_DrawItem;
 
-            // Primary Glossy Apply Button
-            applyWorldBtn = CreateGlossyPillButton(
-                "APPLY PACK SELECTION TO WORLD",
-                Color.FromArgb(255, 232, 130),
-                Color.FromArgb(235, 152, 42),
-                InkDark,
-                9.5F);
-            applyWorldBtn.Location = new Point(22, 444);
-            applyWorldBtn.Size = new Size(448, 38);
+            // Primary Apply Action
+            applyWorldBtn = new Button
+            {
+                Text = "Apply to World",
+                Location = new Point(24, 442),
+                Size = new Size(452, 34),
+                BackColor = AccentCyan,
+                ForeColor = InkOnAccent,
+                FlatStyle = FlatStyle.Flat,
+                Cursor = Cursors.Hand,
+                Font = new Font("Segoe UI Semibold", 9.5F, FontStyle.Bold)
+            };
+            applyWorldBtn.FlatAppearance.BorderSize = 0;
+            applyWorldBtn.FlatAppearance.MouseOverBackColor = AccentCyanHover;
             applyWorldBtn.Click += (_, _) => ApplyPacksToWorld();
 
             // Activity Log
             logBox = new ListBox
             {
-                Location = new Point(22, 492),
-                Size = new Size(448, 142),
-                BackColor = Color.FromArgb(26, 13, 52),
-                ForeColor = TextCream,
-                BorderStyle = BorderStyle.None,
-                Font = new Font("Consolas", 8.4F),
+                Location = new Point(24, 486),
+                Size = new Size(452, 118),
+                BackColor = SurfaceBg,
+                ForeColor = TextSecondary,
+                BorderStyle = BorderStyle.FixedSingle,
+                Font = new Font("Consolas", 8.2F),
                 IntegralHeight = false
             };
 
-            mainCard.Controls.AddRange(new Control[]
+            Controls.AddRange(new Control[]
             {
-                headerPanel, dropZone, pathLabel,
+                titleLabel, subtitleLabel, topMostCheck,
+                dropZone, pathLabel,
                 worldHeader, selectAllBtn, clearAllBtn,
                 worldSelector, refreshBtn, packList, applyWorldBtn, logBox
             });
 
-            Controls.Add(mainCard);
-
             if (comMojangPath != null)
             {
                 LoadWorldsAndPacks();
-                Log("Ready. Drop an add-on above while on the MC main menu.");
+                Log("Ready.");
             }
             else
             {
-                Log("ERROR: Could not locate com.mojang folder.");
+                Log("Could not locate com.mojang folder.");
             }
         }
 
-        protected override void OnPaint(PaintEventArgs e)
+        private static Button CreateSubtleButton(string text, int x, int y, int width, int height)
         {
-            base.OnPaint(e);
-            e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
-            using var outerPen = new Pen(Color.FromArgb(90, 52, 150), 2);
-            using var path = CreateRoundedRectPath(new Rectangle(1, 1, Width - 2, Height - 2), 26);
-            e.Graphics.DrawPath(outerPen, path);
-        }
-
-        private void MainCard_Paint(object? sender, PaintEventArgs e)
-        {
-            var g = e.Graphics;
-            g.SmoothingMode = SmoothingMode.AntiAlias;
-
-            var rect = new Rectangle(1, 1, mainCard.Width - 2, mainCard.Height - 2);
-            using var outerPath = CreateRoundedRectPath(rect, 24);
-
-            using var bgBrush = new LinearGradientBrush(
-                rect,
-                Color.FromArgb(84, 48, 148),
-                Color.FromArgb(48, 24, 92),
-                LinearGradientMode.Vertical);
-            g.FillPath(bgBrush, outerPath);
-
-            using var borderPen = new Pen(PanelOuterPurple, 4);
-            g.DrawPath(borderPen, outerPath);
-
-            var innerRect = new Rectangle(6, 6, mainCard.Width - 12, mainCard.Height - 12);
-            using var innerPath = CreateRoundedRectPath(innerRect, 20);
-            using var innerHighlight = new Pen(Color.FromArgb(120, PanelHighlight), 1.5f);
-            g.DrawPath(innerHighlight, innerPath);
-
-            // Recessed dark well around world & log areas
-            var wellRect = new Rectangle(16, 206, mainCard.Width - 32, 436);
-            using var wellPath = CreateRoundedRectPath(wellRect, 16);
-            using var wellBrush = new SolidBrush(Color.FromArgb(115, 28, 14, 56));
-            g.FillPath(wellBrush, wellPath);
-            using var wellBorder = new Pen(Color.FromArgb(130, PanelOuterPurple), 1.5f);
-            g.DrawPath(wellBorder, wellPath);
+            var btn = new Button
+            {
+                Text = text,
+                Location = new Point(x, y),
+                Size = new Size(width, height),
+                BackColor = ElevatedBg,
+                ForeColor = TextPrimary,
+                FlatStyle = FlatStyle.Flat,
+                Cursor = Cursors.Hand,
+                Font = new Font("Segoe UI", 8.2F)
+            };
+            btn.FlatAppearance.BorderColor = HairlineBorder;
+            btn.FlatAppearance.BorderSize = 1;
+            btn.FlatAppearance.MouseOverBackColor = Color.FromArgb(36, 40, 50);
+            return btn;
         }
 
         private void DropZone_Paint(object? sender, PaintEventArgs e)
@@ -320,21 +271,17 @@ namespace BedrockHotDrop
             var g = e.Graphics;
             g.SmoothingMode = SmoothingMode.AntiAlias;
 
-            var rect = new Rectangle(2, 2, dropZone.Width - 4, dropZone.Height - 4);
-            using var path = CreateRoundedRectPath(rect, 18);
+            var rect = new Rectangle(1, 1, dropZone.Width - 2, dropZone.Height - 2);
+            using var bgBrush = new SolidBrush(isDragHovering ? ElevatedBg : SurfaceBg);
+            g.FillRectangle(bgBrush, rect);
 
-            Color topColor = isDragHovering ? Color.FromArgb(118, 72, 204) : Color.FromArgb(54, 28, 102);
-            Color botColor = isDragHovering ? Color.FromArgb(82, 44, 156) : Color.FromArgb(36, 18, 70);
-
-            using var fillBrush = new LinearGradientBrush(rect, topColor, botColor, LinearGradientMode.Vertical);
-            g.FillPath(fillBrush, path);
-
-            using var borderPen = new Pen(isDragHovering ? Color.FromArgb(255, 224, 110) : PanelHighlight, 2.5f)
+            Color borderColor = isDragHovering ? AccentCyan : HairlineBorder;
+            using var pen = new Pen(borderColor, isDragHovering ? 1.5f : 1f)
             {
                 DashStyle = DashStyle.Dash,
-                DashPattern = new[] { 6f, 4f }
+                DashPattern = new[] { 5f, 4f }
             };
-            g.DrawPath(borderPen, path);
+            g.DrawRectangle(pen, 2, 2, dropZone.Width - 5, dropZone.Height - 5);
         }
 
         private void PackList_DrawItem(object? sender, DrawItemEventArgs e)
@@ -348,235 +295,39 @@ namespace BedrockHotDrop
             bool isChecked = packList.GetItemChecked(e.Index);
             bool isSelected = (e.State & DrawItemState.Selected) == DrawItemState.Selected;
 
-            var rowRect = new Rectangle(e.Bounds.X + 4, e.Bounds.Y + 2, e.Bounds.Width - 8, e.Bounds.Height - 4);
-            using var rowPath = CreateRoundedRectPath(rowRect, 10);
+            Color rowColor = isSelected ? ElevatedBg : SurfaceBg;
+            using (var bg = new SolidBrush(rowColor))
+                g.FillRectangle(bg, e.Bounds);
 
-            Color rowBg = isChecked
-                ? Color.FromArgb(98, 56, 174)
-                : isSelected
-                    ? Color.FromArgb(66, 38, 118)
-                    : Color.FromArgb(44, 23, 82);
+            using (var divider = new Pen(HairlineBorder, 1))
+                g.DrawLine(divider, e.Bounds.Left, e.Bounds.Bottom - 1, e.Bounds.Right, e.Bounds.Bottom - 1);
 
-            using var rowBrush = new SolidBrush(rowBg);
-            g.FillPath(rowBrush, rowPath);
+            // Minimal status dot + label
+            int dotSize = 8;
+            var dotRect = new Rectangle(e.Bounds.Left + 12, e.Bounds.Top + (e.Bounds.Height - dotSize) / 2, dotSize, dotSize);
+            using (var dotBrush = new SolidBrush(isChecked ? ActiveGreen : Color.FromArgb(60, 66, 82)))
+                g.FillEllipse(dotBrush, dotRect);
 
-            if (isChecked)
-            {
-                using var activeBorder = new Pen(Color.FromArgb(196, 152, 255), 1.5f);
-                g.DrawPath(activeBorder, rowPath);
-            }
-
-            // Pill status indicator on right
-            var pillRect = new Rectangle(rowRect.Right - 64, rowRect.Y + 4, 56, rowRect.Height - 8);
-            using var pillPath = CreateRoundedRectPath(pillRect, pillRect.Height / 2);
-            using var pillBrush = new LinearGradientBrush(
-                pillRect,
-                isChecked ? Color.FromArgb(165, 245, 165) : Color.FromArgb(140, 122, 175),
-                isChecked ? Color.FromArgb(72, 195, 105) : Color.FromArgb(92, 76, 128),
-                LinearGradientMode.Vertical);
-            g.FillPath(pillBrush, pillPath);
+            string typeTag = pack.Type == "resources" ? "RP" : "BP";
+            string text = $"{typeTag}  •  {pack.Name}  (v{string.Join(".", pack.Version)})";
+            var textRect = new Rectangle(e.Bounds.Left + 28, e.Bounds.Top, e.Bounds.Width - 84, e.Bounds.Height);
 
             TextRenderer.DrawText(
                 g,
-                isChecked ? "ON" : "OFF",
-                new Font("Segoe UI Black", 7.5F, FontStyle.Bold),
-                pillRect,
-                InkDark,
-                TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
-
-            // Pack type badge + name + version
-            string typeTag = pack.Type == "resources" ? "[RP]" : "[BP]";
-            string labelText = $"{typeTag} {pack.Name} (v{string.Join(".", pack.Version)})";
-            var textRect = new Rectangle(rowRect.X + 10, rowRect.Y, rowRect.Width - 80, rowRect.Height);
-
-            TextRenderer.DrawText(
-                g,
-                labelText,
+                text,
                 new Font("Segoe UI", 8.8F, isChecked ? FontStyle.Bold : FontStyle.Regular),
                 textRect,
-                isChecked ? TextCream : TextMutedPurple,
+                isChecked ? TextPrimary : TextSecondary,
                 TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis);
-        }
 
-        private static Button CreateGlossyPillButton(
-            string text,
-            Color topGloss,
-            Color bottomGloss,
-            Color foreColor,
-            float fontSize)
-        {
-            var btn = new Button
-            {
-                Text = text,
-                ForeColor = foreColor,
-                BackColor = Color.Transparent,
-                FlatStyle = FlatStyle.Flat,
-                Cursor = Cursors.Hand,
-                Font = new Font("Segoe UI Black", fontSize, FontStyle.Bold)
-            };
-            btn.FlatAppearance.BorderSize = 0;
-            btn.FlatAppearance.MouseOverBackColor = Color.Transparent;
-            btn.FlatAppearance.MouseDownBackColor = Color.Transparent;
-
-            btn.Paint += (_, e) =>
-            {
-                var g = e.Graphics;
-                g.SmoothingMode = SmoothingMode.AntiAlias;
-
-                var rect = new Rectangle(1, 1, btn.Width - 2, btn.Height - 2);
-                int radius = Math.Max(10, rect.Height / 2);
-                using var path = CreateRoundedRectPath(rect, radius);
-
-                using var grad = new LinearGradientBrush(rect, topGloss, bottomGloss, LinearGradientMode.Vertical);
-                g.FillPath(grad, path);
-
-                var glossRect = new Rectangle(rect.X + 4, rect.Y + 2, rect.Width - 8, Math.Max(4, rect.Height / 3));
-                using var glossPath = CreateRoundedRectPath(glossRect, Math.Max(4, glossRect.Height / 2));
-                using var glossBrush = new SolidBrush(Color.FromArgb(115, 255, 255, 255));
-                g.FillPath(glossBrush, glossPath);
-
-                using var borderPen = new Pen(Color.FromArgb(140, 255, 255, 255), 1.5f);
-                g.DrawPath(borderPen, path);
-
-                TextRenderer.DrawText(
-                    g,
-                    btn.Text,
-                    btn.Font,
-                    rect,
-                    btn.ForeColor,
-                    TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
-            };
-
-            return btn;
-        }
-
-        private static Button CreateCircleActionButton(string glyph, Color fillColor, Color foreColor)
-        {
-            var btn = new Button
-            {
-                Text = glyph,
-                Size = new Size(30, 30),
-                ForeColor = foreColor,
-                BackColor = Color.Transparent,
-                FlatStyle = FlatStyle.Flat,
-                Cursor = Cursors.Hand,
-                Font = new Font("Segoe UI", 9.5F, FontStyle.Bold)
-            };
-            btn.FlatAppearance.BorderSize = 0;
-            btn.Paint += (_, e) =>
-            {
-                var g = e.Graphics;
-                g.SmoothingMode = SmoothingMode.AntiAlias;
-                var rect = new Rectangle(1, 1, btn.Width - 2, btn.Height - 2);
-                using var brush = new SolidBrush(fillColor);
-                g.FillEllipse(brush, rect);
-                using var pen = new Pen(Color.FromArgb(160, 255, 255, 255), 1.5f);
-                g.DrawEllipse(pen, rect);
-
-                TextRenderer.DrawText(
-                    g,
-                    btn.Text,
-                    btn.Font,
-                    rect,
-                    btn.ForeColor,
-                    TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
-            };
-            return btn;
-        }
-
-        private sealed class PillToggleButton : Control
-        {
-            private bool _checked;
-            public bool Checked
-            {
-                get => _checked;
-                set
-                {
-                    if (_checked == value) return;
-                    _checked = value;
-                    Invalidate();
-                    CheckedChanged?.Invoke(this, EventArgs.Empty);
-                }
-            }
-
-            public event EventHandler? CheckedChanged;
-
-            public PillToggleButton()
-            {
-                Cursor = Cursors.Hand;
-                DoubleBuffered = true;
-                Font = new Font("Segoe UI Black", 7.8F, FontStyle.Bold);
-            }
-
-            protected override void OnClick(EventArgs e)
-            {
-                base.OnClick(e);
-                Checked = !Checked;
-            }
-
-            protected override void OnPaint(PaintEventArgs e)
-            {
-                var g = e.Graphics;
-                g.SmoothingMode = SmoothingMode.AntiAlias;
-
-                var rect = new Rectangle(1, 1, Width - 2, Height - 2);
-                using var trackPath = CreateRoundedRectPath(rect, rect.Height / 2);
-
-                using var trackBrush = new SolidBrush(
-                    Checked ? Color.FromArgb(126, 74, 214) : Color.FromArgb(44, 23, 82));
-                g.FillPath(trackBrush, trackPath);
-
-                using var borderPen = new Pen(PanelHighlight, 1.5f);
-                g.DrawPath(borderPen, trackPath);
-
-                int knobSize = rect.Height - 6;
-                int knobX = Checked ? rect.Right - knobSize - 3 : rect.X + 3;
-                var knobRect = new Rectangle(knobX, rect.Y + 3, knobSize, knobSize);
-
-                using var knobBrush = new SolidBrush(
-                    Checked ? Color.FromArgb(255, 224, 115) : Color.FromArgb(182, 158, 226));
-                g.FillEllipse(knobBrush, knobRect);
-
-                var labelRect = Checked
-                    ? new Rectangle(rect.X + 5, rect.Y, rect.Width - knobSize - 8, rect.Height)
-                    : new Rectangle(rect.X + knobSize + 5, rect.Y, rect.Width - knobSize - 8, rect.Height);
-
-                TextRenderer.DrawText(
-                    g,
-                    Text,
-                    Font,
-                    labelRect,
-                    TextCream,
-                    TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
-            }
-        }
-
-        private static GraphicsPath CreateRoundedRectPath(Rectangle rect, int radius)
-        {
-            int d = Math.Max(2, radius * 2);
-            d = Math.Min(d, Math.Min(rect.Width, rect.Height));
-            var path = new GraphicsPath();
-            path.AddArc(rect.X, rect.Y, d, d, 180, 90);
-            path.AddArc(rect.Right - d, rect.Y, d, d, 270, 90);
-            path.AddArc(rect.Right - d, rect.Bottom - d, d, d, 0, 90);
-            path.AddArc(rect.X, rect.Bottom - d, d, d, 90, 90);
-            path.CloseFigure();
-            return path;
-        }
-
-        private void DragWindow_MouseDown(object? sender, MouseEventArgs e)
-        {
-            if (e.Button == MouseButtons.Left)
-                dragOffset = new Point(e.X, e.Y);
-        }
-
-        private void DragWindow_MouseMove(object? sender, MouseEventArgs e)
-        {
-            if (e.Button == MouseButtons.Left)
-            {
-                var screenPos = PointToScreen(e.Location);
-                Location = new Point(screenPos.X - dragOffset.X, screenPos.Y - dragOffset.Y);
-            }
+            var stateRect = new Rectangle(e.Bounds.Right - 52, e.Bounds.Top, 42, e.Bounds.Height);
+            TextRenderer.DrawText(
+                g,
+                isChecked ? "Active" : "Off",
+                new Font("Segoe UI", 8F),
+                stateRect,
+                isChecked ? ActiveGreen : TextMuted,
+                TextFormatFlags.Right | TextFormatFlags.VerticalCenter);
         }
 
         private void SetAllPacksChecked(bool state)
@@ -620,7 +371,7 @@ namespace BedrockHotDrop
         {
             if (comMojangPath == null)
             {
-                Log("ERROR: com.mojang path not found.");
+                Log("com.mojang path not found.");
                 return;
             }
 
@@ -644,7 +395,6 @@ namespace BedrockHotDrop
                 Directory.CreateDirectory(tempDir);
                 ZipFile.ExtractToDirectory(archivePath, tempDir);
 
-                // Extract any nested .mcpack / .zip files inside an .mcaddon bundle
                 foreach (string nestedZip in Directory.GetFiles(tempDir, "*.*", SearchOption.AllDirectories)
                              .Where(f => Path.GetExtension(f).ToLowerInvariant() is ".mcpack" or ".zip"))
                 {
@@ -681,12 +431,12 @@ namespace BedrockHotDrop
                         Directory.Delete(destDir, true);
 
                     CopyDirectory(packRoot, destDir);
-                    Log($"[+] Installed '{info.Name}' ({info.Type}) -> {subFolder}");
+                    Log($"Installed '{info.Name}' -> {subFolder}");
                 }
             }
             catch (Exception ex)
             {
-                Log($"ERROR: {ex.Message}");
+                Log($"Error: {ex.Message}");
             }
             finally
             {
@@ -745,7 +495,6 @@ namespace BedrockHotDrop
                     var info = ParseManifest(manifestPath, packFolder);
                     if (info == null) continue;
 
-                    // Avoid duplicate entries if same UUID exists
                     if (installedPacks.Any(p => p.Uuid.Equals(info.Uuid, StringComparison.OrdinalIgnoreCase)))
                         continue;
 
@@ -832,7 +581,7 @@ namespace BedrockHotDrop
             File.WriteAllText(Path.Combine(world.FolderPath, "world_behavior_packs.json"), bpArray.ToJsonString(options));
             File.WriteAllText(Path.Combine(world.FolderPath, "world_resource_packs.json"), rpArray.ToJsonString(options));
 
-            Log($"Updated '{world.Name}': {bpArray.Count} BP, {rpArray.Count} RP active.");
+            Log($"Applied {bpArray.Count} BP and {rpArray.Count} RP to '{world.Name}'.");
         }
 
         private static PackInfo? ParseManifest(string manifestPath, string packRoot)
@@ -887,11 +636,9 @@ namespace BedrockHotDrop
             string appData = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
             string localAppData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
 
-            // 1. Newer Bedrock GDK path (1.21.120+ / 26.x)
             string gdkShared = Path.Combine(appData, "Minecraft Bedrock", "users", "shared", "games", "com.mojang");
             if (Directory.Exists(gdkShared)) return gdkShared;
 
-            // 2. Legacy UWP path
             string uwpPath = Path.Combine(localAppData, "Packages", "Microsoft.MinecraftUWP_8wekyb3d8bbwe", "LocalState", "games", "com.mojang");
             if (Directory.Exists(uwpPath)) return uwpPath;
 
